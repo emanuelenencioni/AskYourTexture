@@ -9,15 +9,21 @@ PBRMaterial::PBRMaterial()
     , normal(0)
     , roughness(0)
     , ao(0)
+    , metallic(0)
+    , metallicValue(0.0f)
+    , metallicMapPresent(false)
 {
 }
 
-PBRMaterial::PBRMaterial(const std::string& folderPath)
+PBRMaterial::PBRMaterial(const std::string& folderPath, float defaultMetallic)
     : folderPath("")
     , albedo(0)
     , normal(0)
     , roughness(0)
     , ao(0)
+    , metallic(0)
+    , metallicValue(defaultMetallic)
+    , metallicMapPresent(false)
 {
     loadFromFolder(folderPath);
 }
@@ -32,11 +38,16 @@ PBRMaterial::PBRMaterial(PBRMaterial&& other) noexcept
     , normal(other.normal)
     , roughness(other.roughness)
     , ao(other.ao)
+    , metallic(other.metallic)
+    , metallicValue(other.metallicValue)
+    , metallicMapPresent(other.metallicMapPresent)
 {
     other.albedo = 0;
     other.normal = 0;
     other.roughness = 0;
     other.ao = 0;
+    other.metallic = 0;
+    other.metallicMapPresent = false;
 }
 
 int PBRMaterial::loadTexture(const std::string& path) {
@@ -78,11 +89,16 @@ PBRMaterial& PBRMaterial::operator=(PBRMaterial&& other) noexcept {
         normal = other.normal;
         roughness = other.roughness;
         ao = other.ao;
+        metallic = other.metallic;
+        metallicValue = other.metallicValue;
+        metallicMapPresent = other.metallicMapPresent;
 
         other.albedo = 0;
         other.normal = 0;
         other.roughness = 0;
         other.ao = 0;
+        other.metallic = 0;
+        other.metallicMapPresent = false;
     }
     return *this;
 }
@@ -92,6 +108,23 @@ void PBRMaterial::cleanup() {
     if (normal != 0) { glDeleteTextures(1, &normal); normal = 0; }
     if (roughness != 0) { glDeleteTextures(1, &roughness); roughness = 0; }
     if (ao != 0) { glDeleteTextures(1, &ao); ao = 0; }
+    if (metallic != 0) { glDeleteTextures(1, &metallic); metallic = 0; }
+    metallicMapPresent = false;
+}
+
+GLuint PBRMaterial::createSolidTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a) {
+    unsigned char data[4] = {r,g,b,a};
+    GLuint id = 0;
+
+    glGenTextures(1, &id);
+    glBindTexture(GL_TEXTURE_2D, id);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); 
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); 
+
+    return id;
 }
 
 std::string PBRMaterial::resolveMapPath(const std::string& folder, const std::string& mapType) const {
@@ -104,6 +137,9 @@ std::string PBRMaterial::resolveMapPath(const std::string& folder, const std::st
         patterns = {"roughness.png", "Roughness.png", "rough.png"};
     } else if (mapType == "ao") {
         patterns = {"ao.png", "AmbientOcclusion.png", "AO.png", "occlusion.png"};
+    }
+    else if (mapType == "metallic") {
+        patterns = {"metallic.png", "metal.png", "Metallic.png", "Metal.png", "metalness.png"};
     }
 
     DIR* dir = opendir(folder.c_str());
@@ -130,7 +166,7 @@ std::string PBRMaterial::resolveMapPath(const std::string& folder, const std::st
     }
     closedir(dir);
     if (matchedPath.empty()) {
-        std::cerr << "cannot find required map of type *"<< patterns[0] <<"\n";
+        std::cerr << "cannot find required map of type *"<< mapType <<"\n";
     }
     return matchedPath;
 }
@@ -141,25 +177,46 @@ bool PBRMaterial::loadFromFolder(const std::string& path) {
     std::string normalPath = resolveMapPath(path, "normal");
     std::string roughnessPath = resolveMapPath(path, "roughness");
     std::string AOPath = resolveMapPath(path, "ao");
+    std::string metallicPath = resolveMapPath(path, "metallic");
 
-    if(albedoPath.empty() || normalPath.empty() || roughnessPath.empty() || AOPath.empty()) {
+    if(albedoPath.empty() || normalPath.empty() || roughnessPath.empty()) {
         return false;
     }    
-
     GLuint albedo = loadTexture(albedoPath);
     GLuint normal = loadTexture(normalPath);
     GLuint roughness = loadTexture(roughnessPath);
-    GLuint ao = loadTexture(AOPath);
-    if(albedo == -1 || normal == -1 || roughness == -1 || ao == -1){
+
+    GLuint ao;
+    if(!AOPath.empty())
+        ao = loadTexture(AOPath);
+    else
+        ao = createSolidTexture(255, 255, 255);
+
+    GLuint metallic;
+    bool isMetallic;
+    if(!metallicPath.empty()) {
+        metallic = loadTexture(metallicPath);
+        isMetallic = true;
+    }
+    else {
+        isMetallic = false;
+        metallic = createSolidTexture(0, 0, 0);
+    }
+
+    
+    if(albedo == -1 || normal == -1 || roughness == -1 || ao == -1 || metallic == -1){
         return false;
     }
 
+
     cleanup();
     this->albedo = albedo;
-    this-> normal = normal;
-    this-> roughness = roughness;
-    this-> ao = ao;
-    this-> folderPath = path;
+    this->normal = normal;
+    this->roughness = roughness;
+    this->ao = ao;
+    this->metallic = metallic;
+    this->metallicMapPresent = isMetallic;
+    this->folderPath = path;
 
 
     return true;
@@ -186,4 +243,8 @@ void PBRMaterial::bind() const {
 
     glActiveTexture(GL_TEXTURE3);
     glBindTexture(GL_TEXTURE_2D, ao);
+
+    // 7 cause 4-5-6 are for irradianceMap, prefilterMap and bdrfLUT.
+    glActiveTexture(GL_TEXTURE7);
+    glBindTexture(GL_TEXTURE_2D, metallic);
 }

@@ -251,14 +251,14 @@ int main(){
 	GLint pbrNormalLoc = glGetUniformLocation(pbrProgram, "normalTexture");
 	GLint pbrRoughnessLoc = glGetUniformLocation(pbrProgram, "roughnessTexture");
 	GLint pbrAoLoc = glGetUniformLocation(pbrProgram, "aoTexture");
+	GLint pbrMetallicTextureLoc = glGetUniformLocation(pbrProgram, "metallicTexture");
+	GLint pbrMetallicMapLoc = glGetUniformLocation(pbrProgram, "uHasMetallicMap");
 	GLint pbrIrradiance = glGetUniformLocation(pbrProgram, "irradianceMap");
 	GLint pbrPrefilterLoc = glGetUniformLocation(pbrProgram, "prefilterMap");
     GLint pbrBrdfLUTLoc   = glGetUniformLocation(pbrProgram, "brdfLUT");
 	GLint pbrEnvRotationLoc = glGetUniformLocation(pbrProgram, "uEnvRotation");
 	GLint pbrDirectLightLoc = glGetUniformLocation(pbrProgram, "uDirectLightOn");
 	GLint pbrIBLLoc = glGetUniformLocation(pbrProgram, "uIBLOn");
-
-
 
 	glUseProgram(pbrProgram);
 	glUniform1i(pbrAlbedoLoc, 0);
@@ -268,6 +268,7 @@ int main(){
 	glUniform1i(pbrIrradiance, 4);
 	glUniform1i(pbrPrefilterLoc, 5);
     glUniform1i(pbrBrdfLUTLoc,   6);
+	glUniform1i(pbrMetallicTextureLoc, 7);
 
 	// light source!
 	float lightPos[3] = {5.0f, 5.0f, 5.0f};
@@ -306,7 +307,7 @@ int main(){
 	bool iblOn = true;
 	
 	
-	float metallic= 0.22; bool mWasPressed = false;
+	bool mWasPressed = false;
 	
 	// GLint gammaLoc     = glGetUniformLocation(shaderProgram,  "uGamma");
 	// GLint texGammaLoc  = glGetUniformLocation(textureProgram, "uGamma");
@@ -426,9 +427,9 @@ int main(){
 		}
 	// ----- METALLIG ENABLE/DISABLE -----
 		bool mPressed = glfwGetKey(window, GLFW_KEY_M) == GLFW_PRESS;
-		if (( mPressed== GLFW_PRESS) && !mWasPressed)
-			metallic = 1 - metallic;
-		
+		if (( mPressed== GLFW_PRESS) && !mWasPressed) 
+			material.setMetallic(1-material.getMetallic());
+
 		mWasPressed = mPressed;
 		
 		mult4x4(viewProjection, projection, view);
@@ -451,6 +452,8 @@ int main(){
 		glActiveTexture(GL_TEXTURE6);
 		glBindTexture(GL_TEXTURE_2D, ibl.getBRDFLUT());
 
+		glUniform1f(pbrMetallicMapLoc, material.hasMetallicMap() ? 1.0f : 0.0f); 
+
 		glUniform3fv(pbrViewPosLoc, 1, camPos);  
 
 		glUniformMatrix3fv(pbrEnvRotationLoc, 1, GL_FALSE, rotMat);
@@ -458,7 +461,7 @@ int main(){
 		glUniform1f(pbrDirectLightLoc, directLightOn ? 1.0f : 0.0f);
 		glUniform1f(pbrIBLLoc, iblOn ? 1.0f : 0.0f);
 		
-		glUniform1f(pbrMetallicLoc, metallic);   // M-key slider
+		glUniform1f(pbrMetallicLoc, material.getMetallic());   // M-key slider
 
 		glm::mat4 showcaseModel = showcase.getModelMatrix();
 		glUniformMatrix4fv(pbrModelLoc, 1, GL_FALSE, glm::value_ptr(showcaseModel));

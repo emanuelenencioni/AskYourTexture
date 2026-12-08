@@ -15,7 +15,7 @@
 class PBRMaterial {
 public:
     PBRMaterial();
-    explicit PBRMaterial(const std::string& folderPath);
+    explicit PBRMaterial(const std::string& folderPath, float defaultMetallic = 0.0f);
     ~PBRMaterial();
 
     int loadTexture(const std::string& path);
@@ -33,8 +33,12 @@ public:
     bool reload();
     void bind() const;
 
+    void setMetallic(float value) { metallicValue = value; }
+    float getMetallic() const { return metallicValue; }
+    bool hasMetallicMap() const { return metallicMapPresent; }
+
     bool isValid() const {
-        return albedo != 0 && normal != 0 && roughness != 0 && ao != 0;
+        return albedo != 0 && normal != 0 && roughness != 0;
     }
 
     const std::string& getFolderPath() const { return folderPath; }
@@ -42,6 +46,7 @@ public:
     GLuint getNormal() const { return normal; }
     GLuint getRoughness() const { return roughness; }
     GLuint getAO() const { return ao; }
+    GLuint getMetallicTexture() const { return metallic; }
 
 private:
     std::string folderPath;
@@ -50,8 +55,13 @@ private:
     GLuint normal;
     GLuint roughness;
     GLuint ao;
+    GLuint metallic;
+
+    float metallicValue;
+    bool metallicMapPresent;
 
     void cleanup();
+    GLuint createSolidTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255);
     std::string resolveMapPath(const std::string& folder, const std::string& mapType) const;
     void errPath(const std::string& path);
     void errTexture(const std::string path);

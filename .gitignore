@@ -1,3 +1,8 @@
 build
 pipeline-prof.md
 book_pdf.pdf
+
+__pycache__/
+.glsld
+docs/*
+Ground108_4K-PNG/

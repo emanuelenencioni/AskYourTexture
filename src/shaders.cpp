@@ -125,7 +125,8 @@ in vec3 worldTangent;
 in vec3 worldBitangent;
 in vec2 textCoord;
 
-uniform float uMetallic;         
+uniform float uMetallic;   
+uniform float uHasMetallicMap;      
 
 uniform float uDirectLightOn;
 uniform float uIBLOn;
@@ -138,6 +139,7 @@ uniform sampler2D albedoTexture;
 uniform sampler2D normalTexture;    
 uniform sampler2D roughnessTexture; 
 uniform sampler2D aoTexture;       
+uniform sampler2D metallicTexture;
 
 uniform samplerCube prefilterMap;
 uniform sampler2D   brdfLUT; 
@@ -183,7 +185,7 @@ void main() {
     vec3 albedo = pow(texture(albedoTexture, textCoord).rgb, vec3(2.2));
     float roughness = texture(roughnessTexture, textCoord).r;
     float ao = texture(aoTexture, textCoord).r;
-    float metallic = uMetallic;
+    float metallic = mix(uMetallic, texture(metallicTexture, textCoord).r, uHasMetallicMap);
 
     vec2 tiledUV = textCoord;
     vec3 n_t = texture(normalTexture, tiledUV).xyz * 2.0 - 1.0; 

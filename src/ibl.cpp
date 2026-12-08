@@ -322,10 +322,6 @@ const char* fragmentEquirectangular = R"(
         const vec2 invAtan = vec2(0.1591549, 0.3183098); // 1/(2*PI), 1/PI
 
         vec2 SampleSphericalMap(vec3 v) {
-            // TODO 1: compute the horizontal angle (atan) from v.z and v.x
-            // TODO 2: compute the vertical angle (asin) from v.y
-            // TODO 3: scale by invAtan and offset by 0.5 to land in [0.0, 1.0] range
-
             vec2 uv = vec2(atan(v.z, v.x), asin(v.y));
             uv = uv * invAtan + 0.5;
             return uv;
