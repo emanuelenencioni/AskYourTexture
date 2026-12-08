@@ -30,7 +30,7 @@
 void mult4x4(float* out, const float* a, const float* b);
 void angle_to_rot_matrix_y(float theta, float rot[9]);
 
-int main(){
+int main(int argc, char* argv[]){
 	float window_x_size = 1280;
 	float window_y_size = 720;
 
@@ -282,7 +282,7 @@ int main(){
 	shad.setupGL();
 
 	// textures!
-	std::string materialPath = "../Ground108_4K-PNG/"; // relative to the executable
+	std::string materialPath = (argc > 1) ? argv[1] : "../Ground108_4K-PNG/"; // relative to the executable
 	PBRMaterial material = PBRMaterial(materialPath);
 	//camera!
 	float camPos[3] = {7.88,1.39,0};
